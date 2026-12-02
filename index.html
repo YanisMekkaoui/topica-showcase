@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Topica</title>
+<meta name="description" content="Topica : le registre des décisions de l'équipe, rattaché au code. Git garde le quoi et le qui, Topica garde le pourquoi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5f0; --surface:#ffffff; --surface-2:#efece4; --ink:#1b1a17; --muted:#5f5b52;
+  --line:#dcd7cb; --accent:#c2410c; --accent-soft:#fbe6d6; --ok:#15803d; --warn:#a16207;
+  --code-bg:#1d1c19; --code-ink:#e9e5da; --code-muted:#8d877a;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141311; --surface:#1d1c19; --surface-2:#26241f; --ink:#ece8de; --muted:#a39d90;
+    --line:#35322b; --accent:#f97316; --accent-soft:#3a2416; --ok:#4ade80; --warn:#facc15;
+    --code-bg:#0e0d0c; --code-ink:#e9e5da; --code-muted:#7d776b;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141311; --surface:#1d1c19; --surface-2:#26241f; --ink:#ece8de; --muted:#a39d90;
+  --line:#35322b; --accent:#f97316; --accent-soft:#3a2416; --ok:#4ade80; --warn:#facc15;
+  --code-bg:#0e0d0c; --code-ink:#e9e5da; --code-muted:#7d776b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:clamp(16px,4vw,32px)}
+section{padding-block:clamp(56px,9vw,104px);border-top:1px solid var(--line)}
+.kicker{font:500 13px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 18px}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(28px,4.2vw,44px);font-weight:600;max-width:20ch}
+h3{font-size:19px;font-weight:600}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--muted);max-width:60ch;margin:20px 0 0}
+p{margin:0}
+
+/* nav */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;text-decoration:none;letter-spacing:-.01em}
+.brand-mark{width:26px;height:26px}
+nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:15px;color:var(--muted)}
+nav ul a{text-decoration:none}
+nav ul a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:8px;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+@media (max-width:760px){nav ul{display:none}}
+
+/* hero */
+.hero{border-top:0;padding-block:clamp(48px,8vw,96px) clamp(56px,8vw,96px)}
+.hero h1{font-size:clamp(40px,7vw,78px);font-weight:700;max-width:14ch}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.blame{margin-top:clamp(40px,6vw,64px);background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:6px 0;font:400 14px/1.9 "IBM Plex Mono",monospace;overflow-x:auto;box-shadow:0 1px 0 var(--line)}
+.blame-head{display:flex;gap:8px;align-items:center;padding:8px 18px 10px;color:var(--code-muted);font-size:12.5px;border-bottom:1px solid #2c2a25}
+.blame-head i{width:10px;height:10px;border-radius:50%;background:#3a3730;display:inline-block}
+.blame table{border-collapse:collapse;min-width:720px;width:100%}
+.blame td{padding:0 14px;white-space:nowrap;vertical-align:top}
+.blame td.ln{color:var(--code-muted);text-align:right;width:1%}
+.blame td.who{color:#9fb7d9;width:1%}
+.blame td.when{color:var(--code-muted);width:1%}
+.blame td.why{width:1%;color:#f97316}
+.blame th{font-weight:500;text-align:left;color:var(--code-muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:10px 14px 4px}
+.blame th.why{color:#f97316}
+.blame .q{display:inline-block;min-width:110px;border-bottom:1px dashed #f97316;opacity:.9}
+.k{color:#c79bf2}.s{color:#a7d58a}.c{color:var(--code-muted)}
+.caption{margin-top:14px;font-size:14px;color:var(--muted)}
+
+/* problem */
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:44px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:26px}
+.card p{color:var(--muted);margin-top:10px;font-size:16px}
+.stat{font:600 clamp(38px,5vw,52px)/1 "IBM Plex Sans",sans-serif;letter-spacing:-.03em;color:var(--accent);margin-bottom:14px}
+.src{font:400 12.5px/1.4 "IBM Plex Mono",monospace;color:var(--muted);margin-top:14px;display:block}
+.quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:20px}
+blockquote{margin:0;padding:26px 28px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 12px 12px 0;font-size:19px;line-height:1.5}
+blockquote footer{font-size:13.5px;color:var(--muted);margin-top:12px;font-family:"IBM Plex Mono",monospace}
+
+/* how */
+.how{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:start;margin-top:44px}
+@media (max-width:860px){.how{grid-template-columns:1fr}}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:26px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:44px 1fr;gap:14px;counter-increment:s}
+.steps li::before{content:counter(s,decimal-leading-zero);font:500 14px/1 "IBM Plex Mono",monospace;color:var(--accent);border:1px solid var(--line);border-radius:8px;height:40px;display:grid;place-items:center;background:var(--surface)}
+.steps p{color:var(--muted);margin-top:6px;font-size:16px}
+.mock{display:grid;gap:16px}
+.mock-label{font:500 12px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pr{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15px}
+.pr-top{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:14px}
+.av{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}
+.av svg{width:16px;height:16px}
+.pr-body{padding:16px}
+.pr-body code{background:var(--surface-2);padding:1px 6px;border-radius:5px;font-size:13.5px}
+.answer{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:12px 14px;color:var(--muted);font-size:14.5px}
+.answer b{color:var(--ink);font-weight:500}
+.pr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font:500 13px/1 "IBM Plex Sans",sans-serif;padding:8px 12px;border-radius:7px;border:1px solid var(--line);background:var(--surface)}
+.chip.primary{background:var(--ok);border-color:var(--ok);color:#fff}
+.node{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:15px}
+.node-path{font:500 13.5px/1 "IBM Plex Mono",monospace;display:flex;align-items:center;gap:8px}
+.node-path::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--accent)}
+.dec{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.dec + .dec{margin-top:10px}
+.dec-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font:400 12.5px/1.3 "IBM Plex Mono",monospace;color:var(--muted)}
+.tag{font:500 11.5px/1 "IBM Plex Mono",monospace;padding:4px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.04em}
+.tag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.tag.ctx{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.mock-note{font-size:13px;color:var(--muted)}
+
+/* personas */
+.personas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:44px}
+.persona{border:1px solid var(--line);border-radius:12px;padding:22px;background:var(--surface)}
+.persona .role{font:500 12px/1 "IBM Plex Mono",monospace;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.persona h3{margin-top:10px}
+.persona p{color:var(--muted);font-size:15.5px;margin-top:10px}
+.persona .gain{color:var(--ink);border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.segment{margin-top:28px;padding:20px 24px;border-radius:12px;background:var(--accent-soft);font-size:16px}
+
+/* benchmark */
+.table-wrap{overflow-x:auto;margin-top:40px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table.bench{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+.bench th,.bench td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+.bench thead th{font-weight:500;font-size:13px;color:var(--muted);background:var(--surface-2)}
+.bench td:not(:first-child),.bench th:not(:first-child){text-align:center}
+.bench td small{display:block;color:var(--muted);font-size:13px}
+.bench tr.us td{background:var(--accent-soft);font-weight:600}
+.bench tr:last-child td{border-bottom:0}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);vertical-align:middle}
+.dot.full{background:var(--ink)}
+.dot.half{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+.dot.none{border-color:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;font-size:14px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:8px}
+
+/* risk */
+.risk{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(28px,5vw,56px);margin-top:40px;align-items:start}
+@media (max-width:860px){.risk{grid-template-columns:1fr}}
+.bet{font-size:clamp(21px,2.6vw,27px);line-height:1.4;font-weight:500;border-left:3px solid var(--accent);padding-left:22px}
+.plan{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.plan li{display:grid;grid-template-columns:auto 1fr;gap:12px;font-size:16px;color:var(--muted)}
+.plan li b{color:var(--ink);font-weight:600}
+.plan .when{font:500 12px/1.9 "IBM Plex Mono",monospace;color:var(--accent);min-width:42px}
+
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0;margin-top:44px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.road > div{padding:24px;border-right:1px solid var(--line)}
+.road > div:last-child{border-right:0}
+@media (max-width:760px){.road > div{border-right:0;border-bottom:1px solid var(--line)}.road > div:last-child{border-bottom:0}}
+.road .ph{font:500 12px/1 "IBM Plex Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.road .now{color:var(--accent)}
+.road h3{margin-top:10px}
+.road p{color:var(--muted);font-size:15px;margin-top:8px}
+
+/* join */
+.join{background:var(--code-bg);color:var(--code-ink);border-top:0}
+.join h2{color:#fff}
+.join .lead{color:#b5ae9f}
+.join .kicker{color:#f97316}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:40px}
+.role-card{border:1px solid #34312a;border-radius:12px;padding:20px;background:#191816}
+.role-card h3{color:#fff;font-size:17px}
+.role-card p{color:#a8a194;font-size:14.5px;margin-top:8px}
+.role-card .mono{display:block;margin-top:12px;color:#f97316;font-size:12.5px}
+.founders{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:40px}
+.founder{display:flex;gap:14px;align-items:center;border-top:1px solid #34312a;padding-top:18px}
+.founder .ini{width:46px;height:46px;border-radius:10px;background:#f97316;color:#1d1c19;display:grid;place-items:center;font-weight:700;flex:none}
+.founder p{color:#a8a194;font-size:14.5px}
+.join .btn{background:#f97316;color:#1d1c19}
+.join .btn.ghost{background:transparent;color:#fff;border-color:#4a463d}
+footer.site{padding-block:28px;font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+footer.site .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Topica, retour en haut">
+      <svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="var(--accent)"/><circle cx="8" cy="9" r="2.6" fill="#fff"/><circle cx="18" cy="9" r="2.6" fill="#fff"/><circle cx="13" cy="18" r="2.6" fill="#fff"/><path d="M8 9 13 18 18 9" stroke="#fff" stroke-width="1.6" fill="none"/></svg>
+      Topica
+    </a>
+    <ul>
+      <li><a href="#probleme">Le problème</a></li>
+      <li><a href="#solution">La solution</a></li>
+      <li><a href="#alternatives">Alternatives</a></li>
+      <li><a href="#pari">Notre pari</a></li>
+    </ul>
+    <a class="btn" href="#rejoindre">Rejoindre l'équipe</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="kicker">Projet de fin d'études · Epitech MSc</p>
+    <h1>Git garde le quoi et le qui. <em>Pas le pourquoi.</em></h1>
+    <p class="lead">Topica est le registre des décisions de l'équipe, rattaché au code. Il demande le « pourquoi » à la personne qui fait le choix, au moment où elle le fait, puis le rend disponible aux nouveaux arrivants, aux seniors et aux agents IA.</p>
+    <div class="cta">
+      <a class="btn" href="#rejoindre">Construire Topica avec nous</a>
+      <a class="btn ghost" href="#probleme">Voir ce qu'on a observé</a>
+    </div>
+
+    <div class="blame" role="img" aria-label="Sortie de git blame : les colonnes auteur et date sont remplies, la colonne pourquoi est vide">
+      <div class="blame-head"><i></i><i></i><i></i><span>$ git blame src/payments/retry.ts</span></div>
+      <table>
+        <thead><tr><th></th><th>qui</th><th>quand</th><th class="why">pourquoi</th><th>code</th></tr></thead>
+        <tbody>
+          <tr><td class="ln">41</td><td class="who">a.martin</td><td class="when">2023-03-14</td><td class="why"><span class="q">?</span></td><td><span class="k">const</span> MAX_RETRY = <span class="s">3</span>;</td></tr>
+          <tr><td class="ln">42</td><td class="who">a.martin</td><td class="when">2023-03-14</td><td class="why"><span class="q">?</span></td><td><span class="k">await</span> sleep(<span class="s">1200</span>); <span class="c">// ne pas toucher</span></td></tr>
+          <tr><td class="ln">43</td><td class="who">j.dupont</td><td class="when">2024-09-02</td><td class="why"><span class="q">?</span></td><td><span class="k">if</span> (region === <span class="s">"eu"</span>) skipCache();</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">Exemple fictif. Le jour où <span class="mono">a.martin</span> quitte l'équipe, la ligne 42 devient intouchable, ou finit supprimée.</p>
+  </div>
+</header>
+
+<section id="probleme">
+  <div class="wrap">
+    <p class="kicker">01 · Le problème</p>
+    <h2>Les équipes perdent la mémoire de leurs décisions.</h2>
+    <p class="lead">Contexte métier, compromis techniques, pistes abandonnées : tout ce qui explique l'état actuel du code vit dans la tête de quelques personnes ou dans des discussions éparpillées. On l'a vérifié sur le terrain.</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="stat">~3 h</div>
+        <h3>pour comprendre pourquoi un bout de code existe</h3>
+        <p>Même pour un ingénieur senior, passé par un grand groupe tech où l'architecture était pourtant documentée.</p>
+        <span class="src">Entretien 01 · CTO, startup</span>
+      </div>
+      <div class="card">
+        <div class="stat">0</div>
+        <h3>décision écrite dans une équipe de deux développeurs</h3>
+        <p>Tout se décide à l'oral. Quand un collègue est absent, on attend son retour ou on avance à l'aveugle.</p>
+        <span class="src">Entretien 02 · Dev, studio indépendant</span>
+      </div>
+      <div class="card">
+        <div class="stat">+ IA</div>
+        <h3>des agents qui se trompent faute de vue d'ensemble</h3>
+        <p>Certains développeurs écrivent eux-mêmes des diagrammes d'architecture à la main pour que leur agent respecte les choix de l'équipe.</p>
+        <span class="src">Entretiens 01 et 02</span>
+      </div>
+    </div>
+
+    <div class="quotes">
+      <blockquote>« Tu te dis "pourquoi t'as fait ça", tu enlèves, puis tu te rends compte que ça avait un impact. »<footer>Dev gameplay · propos reformulés</footer></blockquote>
+      <blockquote>« Les produits sont encore utilisés, mais les équipes qui font la maintenance ne sont même plus capables de comprendre tout le code. »<footer>CTO, ex-grand groupe tech · propos reformulés</footer></blockquote>
+    </div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <p class="kicker">02 · La solution</p>
+    <h2>Demander le pourquoi au bon moment, à la bonne personne.</h2>
+    <p class="lead">Topica ne devine rien. Chaque raison affichée indique sa source et la personne qui s'en porte garante.</p>
+
+    <div class="how">
+      <ol class="steps">
+        <li><div><h3>Recueillir dans la pull request</h3><p>Quand une PR introduit un changement important (nouvelle dépendance, migration, nouveau lien entre modules), Topica demande la raison, pré-remplie depuis la description. Quelques secondes, uniquement quand ça compte.</p></div></li>
+        <li><div><h3>Rattacher au code, sur une carte à jour</h3><p>Chaque partie du code affiche les décisions qui la concernent. Un nouvel arrivant voit le pourquoi, et sait à qui demander quand il manque.</p></div></li>
+        <li><div><h3>Vérifier à chaque PR</h3><p>Une décision structurelle (« le paiement ne dépend jamais du frontend ») est contrôlée à chaque changement, qu'il vienne d'un humain ou d'un agent IA.</p></div></li>
+        <li><div><h3>Nourrir les agents IA</h3><p>Avant qu'un agent modifie un fichier, Topica lui fournit les décisions qui s'y appliquent. Plus de diagrammes maintenus à la main.</p></div></li>
+        <li><div><h3>Préparer les départs</h3><p>Les zones que personne d'autre ne connaît sont signalées à temps, et un mode passation liste ce qu'il faut transmettre en priorité.</p></div></li>
+      </ol>
+
+      <div class="mock" aria-label="Maquette de concept">
+        <span class="mock-label">Maquette de concept · pas un prototype</span>
+        <div class="pr">
+          <div class="pr-top">
+            <span class="av"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="5" r="1.8" fill="#fff"/><circle cx="11.5" cy="5" r="1.8" fill="#fff"/><circle cx="8" cy="11.5" r="1.8" fill="#fff"/></svg></span>
+            <b>topica</b><span style="color:var(--muted)">a commenté la PR #418</span>
+          </div>
+          <div class="pr-body">
+            Cette PR ajoute la dépendance <code>redis</code> au module <code>payments/</code>. Pourquoi ce choix ?
+            <div class="answer"><b>Pré-rempli depuis la description :</b> « Les retries saturaient la base aux heures de pointe, on met les tentatives en file d'attente. »</div>
+            <div class="pr-actions"><span class="chip primary">Confirmer</span><span class="chip">Modifier</span><span class="chip">Pas une décision</span></div>
+          </div>
+        </div>
+        <div class="node">
+          <div class="node-path">payments/retry.ts</div>
+          <div class="dec">
+            <span class="tag ok">Confirmé</span> File d'attente Redis pour les retries, pour ne plus saturer la base.
+            <div class="dec-meta"><span>source : PR #418</span><span>garant : @lea</span></div>
+          </div>
+          <div class="dec">
+            <span class="tag ctx">Contexte</span> Délai de 1 200 ms imposé par le prestataire de paiement.
+            <div class="dec-meta"><span>source : issue #97</span><span>garant : à confirmer</span></div>
+          </div>
+        </div>
+        <p class="mock-note">Trois niveaux affichés : confirmé, contexte, hypothèse IA. Rien de deviné n'est présenté comme un fait.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pour-qui">
+  <div class="wrap">
+    <p class="kicker">03 · Pour qui</p>
+    <h2>Quatre profils, une même perte de temps.</h2>
+    <div class="personas">
+      <div class="persona"><span class="role">Utilisateur principal</span><h3>Lead dev / senior</h3><p>Fait les reviews, débloque l'équipe, et réexplique sans cesse d'anciens choix.</p><p class="gain">Une réponse donnée une fois reste disponible.</p></div>
+      <div class="persona"><span class="role">Utilisateur quotidien</span><h3>Nouvel arrivant</h3><p>Doit réutiliser des systèmes existants sans casser des règles implicites.</p><p class="gain">Autonome plus vite, moins de régressions.</p></div>
+      <div class="persona"><span class="role">Utilisateur émergent</span><h3>Dev avec agents IA</h3><p>Délègue du code à Copilot, Cursor ou Claude Code et relit leurs changements.</p><p class="gain">Des agents qui respectent les décisions de l'équipe.</p></div>
+      <div class="persona"><span class="role">Décideur</span><h3>CTO / engineering manager</h3><p>Garant de la vélocité et de la continuité malgré les départs.</p><p class="gain">Un savoir qui reste dans l'entreprise.</p></div>
+    </div>
+    <p class="segment"><b>Segment visé en premier :</b> PME tech, éditeurs SaaS et scale-ups de 15 à 80 développeurs, avec un produit en production depuis plus de deux ans. Assez grandes pour subir le turnover, trop petites pour entretenir une documentation lourde. Hypothèse en cours de validation par nos entretiens.</p>
+  </div>
+</section>
+
+<section id="alternatives">
+  <div class="wrap">
+    <p class="kicker">04 · Alternatives</p>
+    <h2>Beaucoup d'outils expliquent le quoi. Aucun ne garantit le pourquoi.</h2>
+    <p class="lead">Ces outils sont bons à ce qu'ils font et les équipes les gardent pour de vraies raisons. Ce qui leur manque, c'est une raison écrite par l'auteur au moment du choix, rattachée au code.</p>
+    <div class="table-wrap">
+      <table class="bench">
+        <thead><tr><th>Alternative</th><th>Raison écrite par l'auteur</th><th>Rattachée au code</th><th>Source et garant</th><th>Vérifiée à chaque PR</th></tr></thead>
+        <tbody>
+          <tr><td>Wikis, design docs, ADR<small>Notion, Confluence…</small></td><td><span class="dot half" title="partiel"></span></td><td><span class="dot none" title="non"></span></td><td><span class="dot half" title="partiel"></span></td><td><span class="dot none" title="non"></span></td></tr>
+          <tr><td>Archéologie manuelle<small>git blame, Slack, Jira</small></td><td><span class="dot none" title="non"></span></td><td><span class="dot full" title="oui"></span></td><td><span class="dot half" title="partiel"></span></td><td><span class="dot none" title="non"></span></td></tr>
+          <tr><td>Assistants de code IA<small>Copilot, Cursor, Claude Code</small></td><td><span class="dot none" title="non"></span></td><td><span class="dot full" title="oui"></span></td><td><span class="dot none" title="non"></span></td><td><span class="dot none" title="non"></span></td></tr>
+          <tr><td>Recherche de code<small>Sourcegraph Deep Search</small></td><td><span class="dot none" title="non"></span></td><td><span class="dot full" title="oui"></span></td><td><span class="dot half" title="partiel"></span></td><td><span class="dot none" title="non"></span></td></tr>
+          <tr><td>Documentation liée au code<small>Swimm</small></td><td><span class="dot half" title="partiel"></span></td><td><span class="dot full" title="oui"></span></td><td><span class="dot half" title="partiel"></span></td><td><span class="dot half" title="partiel"></span></td></tr>
+          <tr><td>Vérificateurs d'architecture<small>ArchUnit, dependency-cruiser</small></td><td><span class="dot none" title="non"></span></td><td><span class="dot full" title="oui"></span></td><td><span class="dot none" title="non"></span></td><td><span class="dot full" title="oui"></span></td></tr>
+          <tr class="us"><td>Topica</td><td><span class="dot full" title="oui"></span></td><td><span class="dot full" title="oui"></span></td><td><span class="dot full" title="oui"></span></td><td><span class="dot full" title="oui"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="legend"><span><i class="dot full"></i>oui</span><span><i class="dot half"></i>en partie</span><span><i class="dot none"></i>non</span></div>
+  </div>
+</section>
+
+<section id="pari">
+  <div class="wrap">
+    <p class="kicker">05 · Notre pari</p>
+    <h2>L'hypothèse qui peut tout faire tomber, et comment on la teste.</h2>
+    <div class="risk">
+      <p class="bet">Quand Topica le leur demande lors d'un changement important, les développeurs prennent quelques secondes pour écrire ou confirmer la raison de leur décision.</p>
+      <ul class="plan">
+        <li><span class="when">T7</span><span><b>Entretiens ciblés</b> avec des leads et seniors de PME : où notent-ils leurs raisons aujourd'hui, qu'est-ce qui les ferait le faire ?</span></li>
+        <li><span class="when">T7</span><span><b>Analyse de PR open source :</b> combien de PR qui ajoutent une dépendance expliquent déjà pourquoi ?</span></li>
+        <li><span class="when">T8</span><span><b>Test à la main</b> avec des équipes pilotes : poser la question dans leurs PR et mesurer le taux de réponse sur plusieurs semaines, avant d'écrire le reste.</span></li>
+        <li><span class="when">Plan B</span><span>Si personne ne répond, la carte, le contexte historique et le contrôle des décisions gardent de la valeur, mais on revoit le positionnement.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="feuille-de-route">
+  <div class="wrap">
+    <p class="kicker">06 · Feuille de route</p>
+    <h2>Trois semestres, une équipe d'environ sept personnes.</h2>
+    <div class="road">
+      <div><span class="ph now">T7 · en cours</span><h3>Idéation</h3><p>Entretiens terrain, cadrage, faisabilité technique, juridique et économique. Zéro code produit.</p></div>
+      <div><span class="ph">T8</span><h3>Conception</h3><p>Test du taux de réponse avec des équipes pilotes, choix de la stack, architecture, découpage des tâches.</p></div>
+      <div><span class="ph">T9 – T10</span><h3>Construction</h3><p>Application GitHub, carte du code, registre des décisions, contrôle en PR, contexte pour agents IA. Mise en production.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="join" id="rejoindre">
+  <div class="wrap">
+    <p class="kicker">07 · Rejoindre l'équipe</p>
+    <h2>On cherche des gens qui ont déjà maudit un « // ne pas toucher ».</h2>
+    <p class="lead">Analyse de code, graphes, intégration GitHub, produit pour développeurs : Topica est un terrain de jeu technique sérieux, au service d'un vrai problème observé sur le terrain.</p>
+    <div class="roles">
+      <div class="role-card"><h3>Analyse de code</h3><p>Parser un dépôt, construire la carte des dépendances, comparer deux versions.</p><span class="mono">backend · compilation · graphes</span></div>
+      <div class="role-card"><h3>Intégration GitHub</h3><p>Application GitHub, webhooks, gestion des quotas d'API, remplissage de l'historique.</p><span class="mono">backend · API</span></div>
+      <div class="role-card"><h3>Interface et carte</h3><p>Rendre une carte de code lisible, même sur un gros dépôt, et une expérience en PR qui prend quelques secondes.</p><span class="mono">frontend · UI/UX · dataviz</span></div>
+      <div class="role-card"><h3>Infra et sécurité</h3><p>Hébergement en UE, données isolées par client, accès en lecture seule. Le code source de nos clients est leur actif le plus sensible.</p><span class="mono">devops · sécurité</span></div>
+      <div class="role-card"><h3>Agents IA</h3><p>Fournir les bonnes décisions aux agents de code, et étiqueter clairement tout contenu généré.</p><span class="mono">IA · MCP · optionnel</span></div>
+      <div class="role-card"><h3>Produit</h3><p>Entretiens, pilotes, mesure du taux de réponse : garder le produit ancré dans le terrain.</p><span class="mono">product · recherche utilisateur</span></div>
+    </div>
+    <div class="founders">
+      <div class="founder"><span class="ini">Y</span><div><b>Yanis</b><p>Cofondateur</p></div></div>
+      <div class="founder"><span class="ini">M</span><div><b>Maxime</b><p>Cofondateur</p></div></div>
+      <div class="founder"><span class="ini">E</span><div><b>Enzo</b><p>Cofondateur</p></div></div>
+    </div>
+    <div class="cta" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:36px">
+      <a class="btn" href="https://innovation.epitech.eu/">Voir Topica sur Epitech Innovation</a>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Topica · projet de fin d'études Epitech MSc, phase d'idéation (T7)</span>
+    <span>Entretiens anonymisés, propos reformulés.</span>
+  </div>
+</footer>
+
+</body>
+</html>
